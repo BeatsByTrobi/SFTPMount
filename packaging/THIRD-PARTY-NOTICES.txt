@@ -1,0 +1,19 @@
+Third-party software included with DiskMount SFTP
+=================================================
+
+WinFsp (Windows File System Proxy)
+  Version:  2.2 (winfsp-2.2.26323.msi), bundled unmodified in the setup
+  Author:   Bill Zissimopoulos
+  Website:  https://winfsp.dev/
+  Source:   https://github.com/winfsp/winfsp
+  License:  GNU General Public License v3, with the WinFsp FLOSS exception.
+            https://github.com/winfsp/winfsp/blob/master/License.txt
+
+  The setup installs WinFsp as a separate program. It appears under
+  "Installed apps" in Windows Settings and can be removed from there.
+  Uninstalling DiskMount SFTP leaves WinFsp installed, because other
+  programs may use it too.
+
+DiskMount SFTP itself is licensed under the MIT License (see LICENSE.txt).
+Its Rust dependencies are listed in Cargo.lock in the source repository:
+https://github.com/BeatsByTrobi/SFTPMount
