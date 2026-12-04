@@ -2,9 +2,10 @@
 
 ## Install
 
-1. Install **[WinFsp](https://winfsp.dev/rel/)** (free) with the default options.
-2. Download **`DiskMountSFTP-{VERSION}-windows-x64.zip`** and extract it, or download the standalone **`diskmountsftp-{VERSION}-windows-x64.exe`**. No installer is needed.
-3. Run it, click **+ Add server**, fill in the details, then click **Mount**.
+1. Download and run **`DiskMountSFTP-{VERSION}-setup-windows-x64.exe`**. It installs the app and the **[WinFsp](https://winfsp.dev/)** file-system driver it needs, so there is nothing else to install. If WinFsp is already installed, the setup leaves it as is.
+2. Start **DiskMount SFTP** from the Start menu, click **+ Add server**, fill in the details, then click **Mount**.
+
+Prefer no installer? Use the portable zip or the standalone exe, and install [WinFsp](https://winfsp.dev/rel/) yourself.
 
 Requires Windows 10 or 11, 64-bit. If something goes wrong, please attach `%APPDATA%\DiskMountSFTP\diskmountsftp.log` to your report.
 
@@ -22,6 +23,9 @@ Requires Windows 10 or 11, 64-bit. If something goes wrong, please attach `%APPD
 
 | File | What it is |
 | --- | --- |
-| `DiskMountSFTP-{VERSION}-windows-x64.zip` | Portable package: the app, README and install notes |
-| `diskmountsftp-{VERSION}-windows-x64.exe` | The app on its own |
+| `DiskMountSFTP-{VERSION}-setup-windows-x64.exe` | **Installer** (recommended): the app plus WinFsp |
+| `DiskMountSFTP-{VERSION}-windows-x64.zip` | Portable package: the app, README and install notes (WinFsp not included) |
+| `diskmountsftp-{VERSION}-windows-x64.exe` | The app on its own (WinFsp not included) |
 | `SHA256SUMS.txt` | Checksums for verifying the downloads |
+
+WinFsp is made by Bill Zissimopoulos and licensed under GPLv3 with a FLOSS exception; the setup includes it unmodified. See `THIRD-PARTY-NOTICES.txt`.

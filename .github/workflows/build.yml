@@ -22,7 +22,19 @@ jobs:
         env:
           LIBCLANG_PATH: C:\Program Files\LLVM\bin
         run: cargo test --release --locked
+      # The setup bundles WinFsp; install it on the runner and check that the
+      # installed app can load WinFsp.
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $v = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
+          ./packaging/build-installer.ps1 -Version $v -Exe target/release/diskmountsftp.exe -OutDir dist
+      - name: Test installer
+        shell: pwsh
+        run: ./packaging/test-installer.ps1 -Setup (Get-Item dist/*-setup-windows-x64.exe).FullName
       - uses: actions/upload-artifact@v4
         with:
           name: diskmountsftp-windows-x64
-          path: target/release/diskmountsftp.exe
+          path: |
+            target/release/diskmountsftp.exe
+            dist/*-setup-windows-x64.exe

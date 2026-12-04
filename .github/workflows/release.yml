@@ -1,6 +1,7 @@
 name: release
 
 # Builds the Windows release and publishes it as a GitHub release with:
+#   DiskMountSFTP-<version>-setup-windows-x64.exe  (installer, includes WinFsp)
 #   DiskMountSFTP-<version>-windows-x64.zip   (exe + README + install notes)
 #   diskmountsftp-<version>-windows-x64.exe   (standalone exe)
 #   SHA256SUMS.txt
@@ -69,9 +70,11 @@ jobs:
           $v = "${{ steps.v.outputs.version }}"
           New-Item -ItemType Directory -Force dist, pkg/DiskMountSFTP | Out-Null
           Copy-Item target/release/diskmountsftp.exe pkg/DiskMountSFTP/
-          Copy-Item README.md, packaging/INSTALL.txt pkg/DiskMountSFTP/
+          Copy-Item README.md, packaging/INSTALL.txt, packaging/THIRD-PARTY-NOTICES.txt pkg/DiskMountSFTP/
+          Copy-Item LICENSE pkg/DiskMountSFTP/LICENSE.txt
           Copy-Item target/release/diskmountsftp.exe "dist/diskmountsftp-$v-windows-x64.exe"
           Compress-Archive -Path pkg/DiskMountSFTP -DestinationPath "dist/DiskMountSFTP-$v-windows-x64.zip" -CompressionLevel Optimal
+          ./packaging/build-installer.ps1 -Version $v -Exe target/release/diskmountsftp.exe -OutDir dist
           $sums = Get-ChildItem dist -File | Sort-Object Name | ForEach-Object {
             "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name
           }
@@ -80,6 +83,10 @@ jobs:
             Set-Content -NoNewline notes.md
           Get-ChildItem dist | Format-Table Name, Length
           Get-Content dist/SHA256SUMS.txt
+
+      - name: Test installer
+        shell: pwsh
+        run: ./packaging/test-installer.ps1 -Setup "dist/DiskMountSFTP-${{ steps.v.outputs.version }}-setup-windows-x64.exe"
 
       - name: Publish release
         shell: bash

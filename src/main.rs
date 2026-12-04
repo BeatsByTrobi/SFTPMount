@@ -16,5 +16,15 @@ mod ui;
 fn main() {
     logger::init();
     log::info!("DiskMountSFTP {} starting", env!("CARGO_PKG_VERSION"));
+    // `--check-winfsp`: exit with 0 if drives can be mounted, 1 if not (the
+    // reason goes to the log). The installer test in CI uses it.
+    if std::env::args().any(|a| a == "--check-winfsp") {
+        let problem = mount::platform_check();
+        match &problem {
+            None => log::info!("WinFsp check: OK"),
+            Some(msg) => log::error!("WinFsp check failed: {msg}"),
+        }
+        std::process::exit(i32::from(problem.is_some()));
+    }
     ui::run();
 }

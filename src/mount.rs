@@ -271,8 +271,9 @@ impl MountManager {
     }
 }
 
+/// Returns why drives can't be mounted on this machine, or `None` if they can.
 #[cfg(windows)]
-fn platform_check() -> Option<String> {
+pub fn platform_check() -> Option<String> {
     // WinFsp installs its DLL in "<InstallDir>\bin", which is not on the DLL
     // search path. Load it from there first; afterwards the delay-loaded
     // imports and `winfsp_init` resolve to the already-loaded module.
@@ -282,8 +283,9 @@ fn platform_check() -> Option<String> {
         Err(_) => {
             log::error!("WinFsp not found ({preloaded})");
             Some(format!(
-                "WinFsp could not be loaded ({preloaded}). Install it from \
-                 https://winfsp.dev/rel/ and restart the app to mount drives."
+                "WinFsp could not be loaded ({preloaded}). Run the DiskMount SFTP setup \
+                 again (it includes WinFsp), or install WinFsp from https://winfsp.dev/rel/, \
+                 then restart the app to mount drives."
             ))
         }
     }
@@ -364,7 +366,7 @@ mod winfsp_dll {
 }
 
 #[cfg(not(windows))]
-fn platform_check() -> Option<String> {
+pub fn platform_check() -> Option<String> {
     None
 }
 

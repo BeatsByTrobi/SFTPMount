@@ -32,20 +32,27 @@ The goal is that a mounted drive never makes the PC stutter:
 ## Requirements
 
 * Windows 10 or 11 (x64).
-* **[WinFsp](https://winfsp.dev/rel/)** (free). Install it once with the default
-  options. The app starts without it but shows a banner and cannot mount until it is
-  installed.
+* **[WinFsp](https://winfsp.dev/)**, the file-system driver that makes the drive
+  letters work. The setup installs it for you. With the portable zip or exe, install it
+  yourself from [winfsp.dev/rel](https://winfsp.dev/rel/). Without it the app starts,
+  but shows a banner and cannot mount.
 
 ## Download
 
 Get the latest version from the
-[Releases page](https://github.com/BeatsByTrobi/diskmountsftp/releases). It's a portable
-zip, or the standalone `.exe`, with no installer. `SHA256SUMS.txt` lets you verify the
-download.
+[Releases page](https://github.com/BeatsByTrobi/SFTPMount/releases):
+
+* **`DiskMountSFTP-<version>-setup-windows-x64.exe`** (recommended): one installer for
+  the app and WinFsp. It adds a Start menu entry and an uninstaller. Uninstalling leaves
+  WinFsp in place, because other programs may use it; remove it separately under
+  *Installed apps* if you want.
+* The portable zip, or the standalone `.exe`, if you don't want an installer.
+
+`SHA256SUMS.txt` lets you verify the downloads.
 
 ## Usage
 
-1. Start `diskmountsftp.exe`.
+1. Start **DiskMount SFTP** from the Start menu (or run `diskmountsftp.exe`).
 2. Click **+ Add server** and fill in host, port, username and password (or pick
    *Private key* and enter the key file path).
 3. Optionally set a drive letter (for example `S`) and a remote folder. Empty means
@@ -72,15 +79,30 @@ cargo build --release
 # -> target\release\diskmountsftp.exe
 ```
 
-Every push is also built on Windows by GitHub Actions, and the `.exe` is attached to
-the workflow run as an artifact.
+Every push is also built on Windows by GitHub Actions. The workflow builds the setup,
+installs it on the runner, checks that the installed app loads WinFsp, and attaches the
+`.exe` and the setup to the run as artifacts.
+
+### The installer
+
+`packaging/installer.iss` is an [Inno Setup 6](https://jrsoftware.org/isinfo.php)
+script. `packaging/build-installer.ps1` downloads the pinned WinFsp MSI, checks its
+SHA256 and compiles the setup (it installs Inno Setup with Chocolatey if needed):
+
+```powershell
+./packaging/build-installer.ps1 -Version 0.1.2 -Exe target/release/diskmountsftp.exe -OutDir dist
+```
+
+To bundle a newer WinFsp, update the version, file name and hash at the top of that
+script, and the version in `packaging/THIRD-PARTY-NOTICES.txt`.
 
 ### Making a release
 
 Bump `version` in `Cargo.toml`, merge, then either push a tag (`git tag v0.2.0 && git push
 origin v0.2.0`) or run the **release** workflow from the Actions tab with that version.
-The workflow builds on Windows, runs the tests, and publishes a GitHub release with the
-zip, the standalone `.exe` and `SHA256SUMS.txt`. A tag with a suffix, such as
+The workflow builds on Windows, runs the tests, builds and test-installs the setup, and
+publishes a GitHub release with the setup, the zip, the standalone `.exe` and
+`SHA256SUMS.txt`. A tag with a suffix, such as
 `v0.2.0-beta.1`, becomes a pre-release.
 
 ### Cross-compiling from Linux
@@ -114,6 +136,11 @@ DMS_TEST_HOST=127.0.0.1 DMS_TEST_PORT=22 DMS_TEST_USER=me DMS_TEST_PASSWORD=secr
 | `src/secrets.rs` | Windows Credential Manager storage |
 | `src/config.rs` | Server profiles (`servers.json`) |
 | `src/ui/` | GPUI window and text input widget |
+
+## License
+
+MIT, see [LICENSE](LICENSE). The setup bundles WinFsp, which is GPLv3 with a FLOSS
+exception; see [packaging/THIRD-PARTY-NOTICES.txt](packaging/THIRD-PARTY-NOTICES.txt).
 
 ## Limitations
 
