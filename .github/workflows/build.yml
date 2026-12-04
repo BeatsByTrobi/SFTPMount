@@ -1,0 +1,27 @@
+name: build
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      # winfsp-sys generates its bindings with bindgen, which needs libclang.
+      # LLVM is preinstalled on GitHub's Windows images.
+      - name: Build
+        env:
+          LIBCLANG_PATH: C:\Program Files\LLVM\bin
+        run: cargo build --release --locked
+      - name: Unit tests
+        env:
+          LIBCLANG_PATH: C:\Program Files\LLVM\bin
+        run: cargo test --release --locked
+      - uses: actions/upload-artifact@v4
+        with:
+          name: diskmountsftp-windows-x64
+          path: target/release/diskmountsftp.exe

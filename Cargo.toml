@@ -1,0 +1,46 @@
+[package]
+name = "diskmountsftp"
+version = "0.1.0"
+edition = "2024"
+description = "Mount SFTP servers as Windows drives, with a GPUI front-end"
+license = "MIT"
+publish = false
+
+[[bin]]
+name = "diskmountsftp"
+path = "src/main.rs"
+
+[dependencies]
+gpui = "0.2.2"
+unicode-segmentation = "1.12"
+# SSH/SFTP: pure Rust, async, a single multiplexed connection per server.
+# `ring` instead of the default aws-lc-rs backend: no cmake/NASM needed on Windows.
+russh = { version = "0.65", default-features = false, features = ["ring", "rsa", "flate2"] }
+russh-sftp = "4.0"
+tokio = { version = "1", features = ["rt-multi-thread", "net", "sync", "time", "macros"] }
+futures = { version = "0.3", default-features = false, features = ["std", "async-await"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+log = "0.4"
+parking_lot = "0.12"
+thiserror = "2"
+
+[target.'cfg(windows)'.dependencies]
+winfsp = { version = "0.13", default-features = false, features = ["delayload", "handle-util"] }
+windows = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Security_Credentials",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Memory",
+] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
+
+[profile.dev.package."*"]
+opt-level = 2
