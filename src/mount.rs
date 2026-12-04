@@ -273,13 +273,93 @@ impl MountManager {
 
 #[cfg(windows)]
 fn platform_check() -> Option<String> {
+    // WinFsp installs its DLL in "<InstallDir>\bin", which is not on the DLL
+    // search path. Load it from there first; afterwards the delay-loaded
+    // imports and `winfsp_init` resolve to the already-loaded module.
+    let preloaded = winfsp_dll::load_from_install_dir();
     match winfsp::winfsp_init() {
         Ok(_) => None,
-        Err(_) => Some(
-            "WinFsp is not installed. Install it from https://winfsp.dev/rel/ and restart \
-             the app to mount drives."
-                .into(),
-        ),
+        Err(_) => {
+            log::error!("WinFsp not found ({preloaded})");
+            Some(format!(
+                "WinFsp could not be loaded ({preloaded}). Install it from \
+                 https://winfsp.dev/rel/ and restart the app to mount drives."
+            ))
+        }
+    }
+}
+
+#[cfg(windows)]
+mod winfsp_dll {
+    use windows::Win32::System::LibraryLoader::LoadLibraryW;
+    use windows::Win32::System::Registry::{HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ, RegGetValueW};
+    use windows::core::{HSTRING, PCWSTR, w};
+
+    const DLL: &str = if cfg!(target_arch = "aarch64") {
+        "winfsp-a64.dll"
+    } else if cfg!(target_arch = "x86") {
+        "winfsp-x86.dll"
+    } else {
+        "winfsp-x64.dll"
+    };
+
+    fn install_dir(subkey: PCWSTR) -> Option<String> {
+        let mut buf = [0u16; 1024];
+        let mut size = (buf.len() * 2) as u32;
+        let status = unsafe {
+            RegGetValueW(
+                HKEY_LOCAL_MACHINE,
+                subkey,
+                w!("InstallDir"),
+                RRF_RT_REG_SZ,
+                None,
+                Some(buf.as_mut_ptr().cast()),
+                Some(&mut size),
+            )
+        };
+        if status.is_err() {
+            return None;
+        }
+        let len = (size as usize / 2).saturating_sub(1); // drop the terminating NUL
+        let dir = String::from_utf16_lossy(&buf[..len.min(buf.len())]);
+        (!dir.trim().is_empty()).then_some(dir)
+    }
+
+    /// Candidate folders holding the WinFsp DLL, most authoritative first.
+    fn candidates() -> Vec<String> {
+        let mut dirs: Vec<String> = [w!("SOFTWARE\\WOW6432Node\\WinFsp"), w!("SOFTWARE\\WinFsp")]
+            .into_iter()
+            .filter_map(install_dir)
+            .collect();
+        for var in ["ProgramFiles(x86)", "ProgramFiles"] {
+            if let Ok(pf) = std::env::var(var) {
+                dirs.push(format!("{pf}\\WinFsp"));
+            }
+        }
+        dirs.into_iter()
+            .map(|d| format!("{}\\bin\\{DLL}", d.trim_end_matches(['\\', '/'])))
+            .collect()
+    }
+
+    /// Returns a short description of what happened, for logs and the UI.
+    pub fn load_from_install_dir() -> String {
+        let candidates = candidates();
+        for path in &candidates {
+            if !std::path::Path::new(path).exists() {
+                continue;
+            }
+            match unsafe { LoadLibraryW(&HSTRING::from(path.as_str())) } {
+                Ok(_) => {
+                    log::info!("loaded WinFsp from {path}");
+                    return format!("loaded {path}");
+                }
+                Err(e) => {
+                    log::error!("found {path} but could not load it: {e}");
+                    return format!("found {path} but could not load it: {}", e.message());
+                }
+            }
+        }
+        format!("{DLL} not found in {}", candidates.join(", "))
     }
 }
 
