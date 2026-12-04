@@ -1,0 +1,106 @@
+name: release
+
+# Builds the Windows release and publishes it as a GitHub release with:
+#   DiskMountSFTP-<version>-windows-x64.zip   (exe + README + install notes)
+#   diskmountsftp-<version>-windows-x64.exe   (standalone exe)
+#   SHA256SUMS.txt
+#
+# Start it by pushing a tag such as `v0.2.0`, or from the Actions tab
+# ("Run workflow"), which also creates the tag.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, e.g. 0.1.0 (must match Cargo.toml)"
+        required: true
+      prerelease:
+        description: "Mark as a pre-release"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Determine version
+        id: v
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            version="${{ inputs.version }}"
+            prerelease="${{ inputs.prerelease }}"
+          else
+            version="${GITHUB_REF_NAME#v}"
+            # Tags like v1.0.0-beta.1 are pre-releases.
+            if [[ "$version" == *-* ]]; then prerelease=true; else prerelease=false; fi
+          fi
+          version="${version#v}"
+          crate_version=$(grep -m1 '^version = ' Cargo.toml | cut -d'"' -f2)
+          if [ "$version" != "$crate_version" ]; then
+            echo "::error::Release version $version does not match Cargo.toml version $crate_version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        env:
+          LIBCLANG_PATH: C:\Program Files\LLVM\bin
+        run: cargo build --release --locked
+
+      - name: Test
+        env:
+          LIBCLANG_PATH: C:\Program Files\LLVM\bin
+        run: cargo test --release --locked
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $v = "${{ steps.v.outputs.version }}"
+          New-Item -ItemType Directory -Force dist, pkg/DiskMountSFTP | Out-Null
+          Copy-Item target/release/diskmountsftp.exe pkg/DiskMountSFTP/
+          Copy-Item README.md, packaging/INSTALL.txt pkg/DiskMountSFTP/
+          Copy-Item target/release/diskmountsftp.exe "dist/diskmountsftp-$v-windows-x64.exe"
+          Compress-Archive -Path pkg/DiskMountSFTP -DestinationPath "dist/DiskMountSFTP-$v-windows-x64.zip" -CompressionLevel Optimal
+          $sums = Get-ChildItem dist -File | Sort-Object Name | ForEach-Object {
+            "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name
+          }
+          [IO.File]::WriteAllText("dist/SHA256SUMS.txt", ($sums -join "`n") + "`n")
+          (Get-Content packaging/RELEASE_NOTES.md -Raw).Replace("{VERSION}", $v) |
+            Set-Content -NoNewline notes.md
+          Get-ChildItem dist | Format-Table Name, Length
+          Get-Content dist/SHA256SUMS.txt
+
+      - name: Publish release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v${{ steps.v.outputs.version }}"
+          flags=()
+          if [ "${{ steps.v.outputs.prerelease }}" = "true" ]; then flags+=(--prerelease); fi
+          if gh release view "$tag" >/dev/null 2>&1; then
+            # Re-running for an existing release replaces its files.
+            gh release upload "$tag" dist/* --clobber
+          else
+            gh release create "$tag" dist/* \
+              --target "$GITHUB_SHA" \
+              --title "DiskMount SFTP ${{ steps.v.outputs.version }}" \
+              --notes-file notes.md \
+              "${flags[@]}"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ steps.v.outputs.version }}
+          path: dist/*

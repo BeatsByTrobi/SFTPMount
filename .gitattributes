@@ -1,0 +1,2 @@
+# Plain-text files shipped inside the Windows zip use Windows line endings.
+packaging/INSTALL.txt text eol=crlf

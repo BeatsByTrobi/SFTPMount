@@ -1,0 +1,14 @@
+DiskMount SFTP - mount SFTP servers as Windows drives
+=====================================================
+
+1. Install WinFsp (free) from https://winfsp.dev/rel/ using the default options.
+   The app starts without it, but it cannot mount drives until WinFsp is installed.
+2. Run diskmountsftp.exe. No installation is needed; it is a single portable file.
+3. Click "+ Add server", enter the host, username and password (or a private key),
+   then click "Mount". The drive appears in File Explorer.
+
+Settings: %APPDATA%\DiskMountSFTP\servers.json
+Log file: %APPDATA%\DiskMountSFTP\diskmountsftp.log
+Passwords are stored in the Windows Credential Manager, not in the settings file.
+
+Requirements: Windows 10 or 11, 64-bit (x64).
