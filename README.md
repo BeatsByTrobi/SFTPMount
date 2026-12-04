@@ -36,6 +36,13 @@ The goal is that a mounted drive never makes the PC stutter:
   options. The app starts without it but shows a banner and cannot mount until it is
   installed.
 
+## Download
+
+Get the latest version from the
+[Releases page](https://github.com/BeatsByTrobi/diskmountsftp/releases). It's a portable
+zip, or the standalone `.exe`, with no installer. `SHA256SUMS.txt` lets you verify the
+download.
+
 ## Usage
 
 1. Start `diskmountsftp.exe`.
@@ -67,6 +74,14 @@ cargo build --release
 
 Every push is also built on Windows by GitHub Actions, and the `.exe` is attached to
 the workflow run as an artifact.
+
+### Making a release
+
+Bump `version` in `Cargo.toml`, merge, then either push a tag (`git tag v0.2.0 && git push
+origin v0.2.0`) or run the **release** workflow from the Actions tab with that version.
+The workflow builds on Windows, runs the tests, and publishes a GitHub release with the
+zip, the standalone `.exe` and `SHA256SUMS.txt`. A tag with a suffix, such as
+`v0.2.0-beta.1`, becomes a pre-release.
 
 ### Cross-compiling from Linux
 
